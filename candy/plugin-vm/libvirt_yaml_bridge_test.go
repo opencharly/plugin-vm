@@ -241,7 +241,7 @@ func TestRenderDomainXML_AutoSynthesizedDisk(t *testing.T) {
 	// Root disk: vda, virtio, file=/tmp/charly-disk.qcow2.
 	for _, frag := range []string{
 		`<disk type="file" device="disk">`,
-		`<driver name="qemu" type="qcow2">`,
+		`<driver name="qemu" type="qcow2" discard="unmap">`,
 		`<source file="/tmp/charly-disk.qcow2">`,
 		`<target dev="vda" bus="virtio">`,
 		// Seed ISO.

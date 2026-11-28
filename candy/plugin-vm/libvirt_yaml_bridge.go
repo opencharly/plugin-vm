@@ -814,7 +814,13 @@ func buildDomainDevices(spec *VmSpec, rt VmRuntimeParams) *libvirtxml.DomainDevi
 	if rt.QCOW2Path != "" {
 		out.Disks = append(out.Disks, libvirtxml.DomainDisk{
 			Device: "disk",
-			Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "qcow2"},
+			// discard=unmap lets the guest's fstrim/TRIM punch holes back into the
+			// qcow2 overlay. libvirt's default (ignore) makes the overlay grow
+			// monotonically: a guest that writes and then frees tens of GB returns
+			// nothing to the host, and enough such VMs fill the host's disk and
+			// libvirt pauses every domain (measured on the eight-runner fleet,
+			// 2026-11-28).
+			Driver: &libvirtxml.DomainDiskDriver{Name: "qemu", Type: "qcow2", Discard: "unmap"},
 			Source: &libvirtxml.DomainDiskSource{
 				File: &libvirtxml.DomainDiskSourceFile{File: rt.QCOW2Path},
 			},
