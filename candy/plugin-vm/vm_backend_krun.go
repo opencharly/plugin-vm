@@ -271,12 +271,7 @@ func (c *VmCreateCmd) runKrunCreate(entity, domainID, name, vmDomainName, vmStat
 	// The guest's host ports are the deployment's publications (D-PUB-1), realized and recorded
 	// through the ONE resolver exactly as the libvirt/qemu path does: a krun guest must not drop
 	// a published endpoint.
-	realized, err := realizeVmPublications(domainID, entity, cnode)
-	if err != nil {
-		return err
-	}
-	_, vmEndpoints := vmPublishInputs(cnode)
-	sshPort, resolvedForwards, err := vmForwards(realized, vmEndpoints)
+	sshPort, resolvedForwards, err := realizeVmForwards(domainID, entity, cnode)
 	if err != nil {
 		return err
 	}

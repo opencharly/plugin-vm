@@ -248,12 +248,7 @@ func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend strin
 	// (D-PUB-1): realized — and recorded — before the libvirt forward is rendered, keyed by the
 	// deploy IDENTITY so every deploy sharing one entity gets its OWN ports, and reused by every
 	// later create of the same deployment.
-	realized, err := realizeVmPublications(domainID, entity, claimantNode)
-	if err != nil {
-		return err
-	}
-	_, vmEndpoints := vmPublishInputs(claimantNode)
-	sshPort, resolvedForwards, err := vmForwards(realized, vmEndpoints)
+	sshPort, resolvedForwards, err := realizeVmForwards(domainID, entity, claimantNode)
 	if err != nil {
 		return err
 	}

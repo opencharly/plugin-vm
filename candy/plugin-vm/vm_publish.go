@@ -74,6 +74,18 @@ func recordVmPublications(dc *deploykit.DeployConfig, key, entity string, publis
 	return recs, nil
 }
 
+// realizeVmForwards realizes (and records) a VM deployment's publications, then splits them into
+// the guest ssh host port and the other "<host>:<guest>" forwards: the ONE sequence every VM
+// backend (libvirt/qemu and krun) runs before rendering its port forwards.
+func realizeVmForwards(key, entity string, node *DeployNode) (sshPort int, forwards []string, err error) {
+	realized, err := realizeVmPublications(key, entity, node)
+	if err != nil {
+		return 0, nil, err
+	}
+	_, endpoints := vmPublishInputs(node)
+	return vmForwards(realized, endpoints)
+}
+
 // vmForwards splits realized publications into the guest ssh host port and the other forwards as
 // "<host>:<guest>" strings (the renderers' rt.ExtraPortForwards input), sorted. A VM's forwards
 // are bound on the host loopback (the passt and krun renderers), so a publication naming another
