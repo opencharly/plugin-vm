@@ -1051,7 +1051,7 @@ func buildDefaultInterface(spec *VmSpec, rt VmRuntimeParams) libvirtxml.DomainIn
 			// Extra forwards come from rt.ExtraPortForwards — the RESOLVED "host:guest"
 			// strings the orchestrator produced (auto sentinels already allocated to
 			// concrete host ports). Like rt.SSHPort, the renderer reads the resolved rt
-			// value, never spec.Network.PortForwards directly.
+			// value, from the deployment's realized publications.
 			for _, pf := range rt.ExtraPortForwards {
 				if r := parsePortForwardRange(pf); r != nil {
 					ranges = append(ranges, *r)

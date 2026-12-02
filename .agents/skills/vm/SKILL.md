@@ -289,7 +289,7 @@ arch:
     machine: q35
     firmware: bios                                  # BIOS preferred for cloud images — see decision matrix below
     network: {mode: user}
-    ssh: {port: 2224, key_source: generate}
+    ssh: {key_source: generate}                     # the host port is the deployment's `ssh` publication (below)
     cloud_init:
       package: [sudo, spice-vdagent]
       charly_install: {strategy: auto}
@@ -307,8 +307,24 @@ my-bootc:
     disk_size: 80 GiB
     ram: 16G
     cpu: 6
-    ssh: {user: root, port: 2250}
+    ssh: {user: root}
 ```
+
+A template never names a host port. The guest's sshd is the `ssh` endpoint, and the DEPLOYMENT publishes it, derived from its identity within the local document's `port_range` unless it pins one (D-PUB-1). Any other guest port is an endpoint the deploy node provides:
+
+```yaml
+arch-vm:                                          # a deployment of the template above
+  vm:
+    from: my-cloud-vm
+    publish: {ssh: {port: 2224}}                  # pin the ssh host port (omit to derive one)
+k3s-vm:
+  vm:
+    from: k3s-template
+    provide: {endpoint: {k8s-api: {port: 6443, protocol: http}}}
+    publish: {k8s-api: {port: auto}}              # a free port leased at every create
+```
+
+The realized ports are the deployment's `publication` state; `charly status` prints them.
 
 Every field in `VmSpec` applies to both source kinds (parity guarantee). See `/charly-internals:vm-spec` for the Go type reference and `/charly-vm:vms-catalog` for the full field-by-field authoring guide.
 

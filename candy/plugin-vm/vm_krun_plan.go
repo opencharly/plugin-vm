@@ -123,7 +123,7 @@ type krunPlanInput struct {
 	Target       deploykit.ContainerdTarget
 	Spec         *VmSpec
 	SSHPort      int
-	PortForwards []string // resolved "<host>:<guest>" entries from network.port_forwards
+	PortForwards []string // resolved "<host>:<guest>" entries from the deployment's publications
 	SSHPubKey    string   // the per-domain public key the guest must authorize
 	Systemd      bool
 	NVIDIA       bool
@@ -252,9 +252,9 @@ func buildKrunPlan(in krunPlanInput) (krunPlan, error) {
 		// host's loopback, like every other charly VM.
 		plan.Ports = []string{fmt.Sprintf("127.0.0.1:%d:%d", in.SSHPort, krunSSHPort)}
 	}
-	// Authored network.port_forwards are published the same way (the libvirt/qemu
-	// path maps them as domain forwards; a krun guest must not silently drop
-	// them). The resolver has already allocated any `auto:` host side.
+	// The deployment's other publications are published the same way (the libvirt/qemu
+	// path maps them as domain forwards; a krun guest must not silently drop them). The
+	// publication resolver has already realized every host side.
 	for _, forward := range in.PortForwards {
 		plan.Ports = append(plan.Ports, "127.0.0.1:"+forward)
 	}
