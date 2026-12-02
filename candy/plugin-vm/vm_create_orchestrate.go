@@ -244,51 +244,18 @@ func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend strin
 		return fmt.Errorf("resolving firmware: %w", err)
 	}
 
-	// Compose VmRuntimeParams. SSH port resolves here so ssh.port_auto can
-	// allocate (or reuse the persisted) host port before the libvirt forward
-	// is rendered. Keyed by the DOMAIN IDENTITY (not the entity) so every deploy
-	// sharing one entity gets its OWN auto-allocated host port — two beds
-	// forwarding the same host port to their guests' :22 is the collision this
-	// cutover removes.
-	sshPort, err := resolveVmSshPort(spec, domainID)
+	// Compose VmRuntimeParams. The guest's host ports are the deployment's publications
+	// (D-PUB-1): realized — and recorded — before the libvirt forward is rendered, keyed by the
+	// deploy IDENTITY so every deploy sharing one entity gets its OWN ports, and reused by every
+	// later create of the same deployment.
+	realized, err := realizeVmPublications(domainID, entity, claimantNode)
 	if err != nil {
-		return fmt.Errorf("resolving SSH port: %w", err)
+		return err
 	}
-	// Resolve the extra port forwards alongside ssh, sharing ONE `occupied` set
-	// (seeded with the ssh host port) so an `auto:<guest>` forward can never be
-	// allocated the ssh host port or another forward's port within this create.
-	// Keyed by the DOMAIN IDENTITY (like ssh) so sibling beds sharing one entity
-	// each get their OWN auto-allocated host port — the collision this cutover removes.
-	occupied := map[int]bool{}
-	if sshPort > 0 {
-		occupied[sshPort] = true
-	}
-	resolvedForwards, allocatedForwards, err := resolveVmPortForwards(spec, domainID, occupied)
+	_, vmEndpoints := vmPublishInputs(claimantNode)
+	sshPort, resolvedForwards, err := vmForwards(realized, vmEndpoints)
 	if err != nil {
-		return fmt.Errorf("resolving port forwards: %w", err)
-	}
-	// Persist the auto-allocated ssh port AND the forward allocations NOW so
-	// deploy-add's reachability probe (and every later read) reuses THESE exact
-	// ports. The auto-allocation must be stable across the vm-create → deploy-add
-	// sequence; without persisting here deploy-add re-resolves, allocates DIFFERENT
-	// ports, and the VM is unreachable / the kubeconfig rewrite maps the wrong port.
-	// The ledger key is the DEPLOY IDENTITY (domainID; the VM entity is carried as the
-	// `vm:` cross-ref), so resolveVmSshPort/resolveVmPortForwards(spec, domainID) read
-	// back the SAME entry.
-	if (spec.SSH != nil && spec.SSH.PortAuto) || len(allocatedForwards) > 0 {
-		st := &VmDeployState{}
-		if vmState != nil {
-			st = vmState
-		}
-		if spec.SSH != nil && spec.SSH.PortAuto {
-			st.SSHPort = sshPort
-		}
-		if len(allocatedForwards) > 0 {
-			st.PortForwards = allocatedForwards
-		}
-		if err := hostConfigPersist(domainID, entity, st, false); err != nil {
-			return fmt.Errorf("persisting auto-allocated ports: %w", err)
-		}
+		return err
 	}
 	rt := VmRuntimeParams{
 		Name:              vmDomainName,
@@ -305,7 +272,7 @@ func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend strin
 		SSHPort:           sshPort,
 		// ExtraPortForwards carries the RESOLVED "<host>:<guest>" forwards (auto
 		// sentinels already allocated host-side); both renderers read ONLY this,
-		// never spec.Network.PortForwards — the spec=intent / rt=resolved rule.
+		// the deployment's realized publications — the spec=intent / rt=resolved rule.
 		ExtraPortForwards: resolvedForwards,
 		VmStateDir:        vmStateDir,
 	}

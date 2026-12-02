@@ -266,7 +266,7 @@ func TestKrunStartArgvThroughTheEngineClass(t *testing.T) {
 	}
 }
 
-// TestKrunPlanPortForwards pins that authored network.port_forwards are
+// TestKrunPlanPortForwards pins that the deployment's realized publications are
 // published on loopback alongside SSH. Mutation: dropping the forward loop
 // silently ignores a documented field.
 func TestKrunPlanPortForwards(t *testing.T) {

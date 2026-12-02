@@ -268,36 +268,17 @@ func (c *VmCreateCmd) runKrunCreate(entity, domainID, name, vmDomainName, vmStat
 	if err != nil {
 		return fmt.Errorf("resolving the SSH key: %w", err)
 	}
-	sshPort, err := resolveVmSshPort(spec, domainID)
+	// The guest's host ports are the deployment's publications (D-PUB-1), realized and recorded
+	// through the ONE resolver exactly as the libvirt/qemu path does: a krun guest must not drop
+	// a published endpoint.
+	realized, err := realizeVmPublications(domainID, entity, cnode)
 	if err != nil {
-		return fmt.Errorf("resolving SSH port: %w", err)
+		return err
 	}
-	// Resolve network.port_forwards through the ONE shared resolver (seeding the
-	// occupied set with the SSH port), and persist the auto allocations so the
-	// create → deploy-add sequence reuses them — exactly as the libvirt/qemu path
-	// does. A krun guest must not silently drop authored forwards.
-	occupied := map[int]bool{}
-	if sshPort > 0 {
-		occupied[sshPort] = true
-	}
-	resolvedForwards, allocatedForwards, err := resolveVmPortForwards(spec, domainID, occupied)
+	_, vmEndpoints := vmPublishInputs(cnode)
+	sshPort, resolvedForwards, err := vmForwards(realized, vmEndpoints)
 	if err != nil {
-		return fmt.Errorf("resolving port forwards: %w", err)
-	}
-	if (spec.SSH != nil && spec.SSH.PortAuto) || len(allocatedForwards) > 0 {
-		st := &VmDeployState{}
-		if vmState != nil {
-			st = vmState
-		}
-		if spec.SSH != nil && spec.SSH.PortAuto {
-			st.SSHPort = sshPort
-		}
-		if len(allocatedForwards) > 0 {
-			st.PortForwards = allocatedForwards
-		}
-		if err := hostConfigPersist(domainID, entity, st, false); err != nil {
-			return fmt.Errorf("persisting auto-allocated ports: %w", err)
-		}
+		return err
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
