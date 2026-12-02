@@ -1,6 +1,6 @@
 package vm
 
-// catalog_invariant_test.go pins the invariant the jetkvm, cua, punktfunk, gh, omarchy,
+// catalog_invariant_test.go pins the invariant the jetkvm, gh, omarchy,
 // herdr, spice, desktop-kind and appium siblings keep and this plugin needs for the same
 // reason: every word the SCHEMA advertises must be reachable, and every word the plugin
 // routes must be in the schema. Without it a word can sit in the catalog as a phantom
