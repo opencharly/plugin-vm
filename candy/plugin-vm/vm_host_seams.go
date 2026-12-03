@@ -89,10 +89,16 @@ type resolvedConfig struct {
 	Backend      string
 	Claimant     string
 	ClaimantNode *spec.Deploy
-	VmBackend    string
-	RunEngine    string
-	VmState      *spec.VmDeployState
-	VmEntities   []string
+	// DeployNode is THIS deployment's own node (identity-scoped by the --domain value), whatever it
+	// requires: the node whose provided endpoints the VM publishes (D-PUB-1). Distinct from
+	// ClaimantNode, which exists only for a node holding an exclusive resource (a GPU lease); a
+	// non-claimant VM still publishes what it provides. Nil for a standalone `vm create` with no
+	// deployment.
+	DeployNode *spec.Deploy
+	VmBackend  string
+	RunEngine  string
+	VmState    *spec.VmDeployState
+	VmEntities []string
 }
 
 // hostConfigResolve resolves the project config for an entity PLUGIN-SIDE (K-wave 2 cone R2 bank D
@@ -181,12 +187,14 @@ func hostConfigResolve(entity, claimantID string) (resolvedConfig, error) {
 		// Claimant computation moved plugin-side (#55 coneC-dsh β2 config-RESOLVE): merge the
 		// per-host overlay (placement-invariant reader = loaderkit.LoadHostDeployConfigViaExecutor)
 		// then resolve identity-scoped — the ONE seam the create/stop/destroy paths share.
-		if claimant, claimantNode, hasClaimant := resolveClaimant(uf.Deploy, entity, claimantID, func() (*deploykit.DeployConfig, error) {
+		nodes := resolveVmNodes(uf.Deploy, entity, claimantID, func() (*deploykit.DeployConfig, error) {
 			return loaderkit.LoadHostDeployConfigViaExecutor(cmdCtx, cmdExec)
-		}); hasClaimant {
-			cfg.Claimant = claimant
-			cfg.ClaimantNode = &claimantNode
+		})
+		if nodes.hasClaimant {
+			cfg.Claimant = nodes.claimant
+			cfg.ClaimantNode = &nodes.claimantNode
 		}
+		cfg.DeployNode = nodes.deployNode
 	}
 	// The persisted deploy-ledger runtime state (READ half) — plugin-side (the former
 	// config-resolve VmState leg).
@@ -210,8 +218,39 @@ func hostConfigResolve(entity, claimantID string) (resolvedConfig, error) {
 // identity-scoping regression is unit-testable without the host reverse channel; the reader is a
 // parameter so a test can supply a fixed overlay.
 func resolveClaimant(project map[string]DeployNode, entity, claimantID string, read func() (*deploykit.DeployConfig, error)) (string, DeployNode, bool) {
+	n := resolveVmNodes(project, entity, claimantID, read)
+	return n.claimant, n.claimantNode, n.hasClaimant
+}
+
+// vmNodes is what one merge of the deploy tree yields for a vm create: the exclusive-resource
+// claimant (if any) and THIS deployment's own node (if any).
+type vmNodes struct {
+	claimant     string
+	claimantNode DeployNode
+	hasClaimant  bool
+	deployNode   *DeployNode
+}
+
+// resolveVmNodes merges the project tree with the per-host overlay ONCE and resolves both nodes a
+// vm create needs. The claimant keeps spec/deploy.FindVMClaimant's meaning (a node holding an
+// exclusive resource). The deployment node is the identity-scoped node whatever it requires, the
+// one whose provided endpoints the VM publishes: using the claimant for that published only `ssh`
+// for every VM without an exclusive resource (its `provide: endpoint` never reached the resolver).
+func resolveVmNodes(project map[string]DeployNode, entity, claimantID string, read func() (*deploykit.DeployConfig, error)) vmNodes {
 	merged := deploykit.MergedDeployTree(project, "vm config-resolve", read)
-	return deploy.FindVMClaimant(merged, entity, claimantID)
+	var n vmNodes
+	n.claimant, n.claimantNode, n.hasClaimant = deploy.FindVMClaimant(merged, entity, claimantID)
+	if claimantID != "" {
+		want := spec.VmDomainIdentity(claimantID)
+		for name, node := range merged {
+			if node.From == entity && spec.VmDomainIdentity(name) == want {
+				node := node
+				n.deployNode = &node
+				break
+			}
+		}
+	}
+	return n
 }
 
 // hostConfigPersist now lives in vm_host_persist.go — the PLUGIN-SIDE deploy-ledger persist path
