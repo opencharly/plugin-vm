@@ -10,7 +10,6 @@ import (
 
 	"github.com/opencharly/sdk"
 	"github.com/opencharly/sdk/kit"
-	"github.com/opencharly/sdk/loaderkit"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -230,11 +229,11 @@ func runVmBuildDrive(ctx context.Context, box string, req spec.VmBuildRequest, e
 
 // pruneAfterVmBuild runs the SAME post-build retention prune plugin-box's box build runs
 // (verb:retention, BuildPrune scope: per-run CalVer tag retention + stale .build staging
-// dirs), so `charly vm build` does not leak its emitted box tags. Without it, the
-// `localhost/<box>:<CalVer>` tags grow unbounded (measured: 24 tags of one bed box;
-// opencharly/charly#808). Best-effort, warn-only — the disk build is the primary artifact,
-// the box is its metadata wrapper. Mirrors candy/plugin-box's pruneAfterBuild (R3: the ONE
-// verb:retention engine, reached the SAME peer-dispatch way).
+// dirs), so every `charly vm build` keeps its emitted `localhost/<box>:<CalVer>` tags bounded by
+// the local document's `section.operations.retention.image` (DESIGN D-STORE-16, read through
+// kit.LocalRetention). Best-effort, warn-only — the disk build is the primary artifact, the box
+// is its metadata wrapper. Mirrors candy/plugin-box's pruneAfterBuild: the ONE verb:retention
+// engine, reached the SAME peer-dispatch way.
 func pruneAfterVmBuild() {
 	if cmdExec == nil {
 		return // no reverse channel (out-of-process placement) — nothing to prune through
@@ -243,8 +242,12 @@ func pruneAfterVmBuild() {
 	if err != nil {
 		return
 	}
-	keep, _ := loaderkit.ResolveRetentionDefaultsViaExecutor(cmdCtx, cmdExec, dir)
-	reqJSON, jerr := vmBoxPruneRequestJSON(dir, keep)
+	retention, rerr := kit.LocalRetention(cmdCtx)
+	if rerr != nil {
+		fmt.Fprintf(os.Stderr, "Warning: VM box retention prune: %v\n", rerr)
+		return
+	}
+	reqJSON, jerr := vmBoxPruneRequestJSON(dir, retention)
 	if jerr != nil {
 		fmt.Fprintf(os.Stderr, "Warning: VM box retention prune: %v\n", jerr)
 		return
@@ -262,13 +265,22 @@ func pruneAfterVmBuild() {
 		}
 	}
 	if len(reply.ImageRefs) > 0 {
-		fmt.Fprintf(os.Stderr, "Pruned %d old VM box tag(s) (keep_images=%d)\n", len(reply.ImageRefs), keep)
+		fmt.Fprintf(os.Stderr, "Pruned %d old VM box tag(s) (retention.image=%d)\n", len(reply.ImageRefs), retainedImages(retention))
 	}
 }
 
 // vmBoxPruneRequestJSON is the PURE half of pruneAfterVmBuild — the retention request
-// it sends (BuildPrune scope, the resolved keep_images, the project dir). Split out so
-// the request the prune actually issues is unit-testable with no reverse channel.
-func vmBoxPruneRequestJSON(dir string, keep int) ([]byte, error) {
-	return json.Marshal(spec.RetentionRequest{Dir: dir, BuildPrune: true, KeepImages: keep})
+// it sends (BuildPrune scope, the local document's section.operations.retention, the project
+// dir). Split out so the request the prune actually issues is unit-testable with no reverse
+// channel.
+func vmBoxPruneRequestJSON(dir string, retention *spec.Retention) ([]byte, error) {
+	return json.Marshal(spec.RetentionRequest{Dir: dir, BuildPrune: true, Retention: retention})
+}
+
+// retainedImages is the image count a retention keeps (0 when it sets none — the disabled category).
+func retainedImages(r *spec.Retention) int {
+	if r == nil || r.Image == nil {
+		return 0
+	}
+	return *r.Image
 }
