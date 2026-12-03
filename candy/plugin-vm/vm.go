@@ -220,7 +220,7 @@ func (c *VmCreateCmd) Run() error {
 		// VmSpec-driven create pipeline: RenderDomain for libvirt, RenderQemuArgv for qemu. Uses
 		// <vm.image_dir>/{disk,seed} produced by `charly vm build`. claimantNode + resources drive GPU
 		// auto-allocation (gpu_allocate.go).
-		return c.runVmSpecCreate(c.Box, reply.VM, reply.Backend, reply.ClaimantNode, reply.Resources, reply.VmState)
+		return c.runVmSpecCreate(c.Box, reply.VM, reply.Backend, reply.ClaimantNode, reply.DeployNode, reply.Resources, reply.VmState)
 	}
 
 	// Reached here = image is not a `kind: vm` entity.

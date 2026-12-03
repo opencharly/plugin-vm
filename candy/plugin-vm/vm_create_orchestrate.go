@@ -18,7 +18,7 @@ import (
 // disk dir <vm.image_dir>/<vm>/.
 //
 //nolint:gocyclo // flat sequential vm-create orchestration; extraction relocates, not clarifies
-func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend string, claimantNode *DeployNode, resources map[string]*ResolvedResource, vmState *VmDeployState) error {
+func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend string, claimantNode, deployNode *DeployNode, resources map[string]*ResolvedResource, vmState *VmDeployState) error {
 	// entity = the kind:vm ENTITY (the disk/spec SOURCE — the shared read-only base every per-deploy
 	// overlay backs onto). domainID = the per-deploy DOMAIN IDENTITY: the DEPLOY name when the deploy
 	// path passes --domain (so sibling beds sharing one entity get distinct, collision-free domains),
@@ -43,7 +43,7 @@ func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend strin
 			return err
 		}
 		vmStateDir := filepath.Join(vmStateBase, vmDomainName)
-		return c.runKrunCreate(entity, domainID, name, vmDomainName, vmStateDir, spec, vmState, perDomain, claimantNode, resources)
+		return c.runKrunCreate(entity, domainID, name, vmDomainName, vmStateDir, spec, vmState, perDomain, claimantNode, deployNode, resources)
 	}
 
 	// Merge this host's per-domain instance override (~/.local/share/charly/vm/
@@ -248,7 +248,7 @@ func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend strin
 	// (D-PUB-1): realized — and recorded — before the libvirt forward is rendered, keyed by the
 	// deploy IDENTITY so every deploy sharing one entity gets its OWN ports, and reused by every
 	// later create of the same deployment.
-	sshPort, resolvedForwards, err := realizeVmForwards(domainID, entity, claimantNode)
+	sshPort, resolvedForwards, err := realizeVmForwards(domainID, entity, deployNode)
 	if err != nil {
 		return err
 	}

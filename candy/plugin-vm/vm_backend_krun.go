@@ -254,7 +254,7 @@ func (krunBackend) Console(name string, dump bool, lines int) error {
 // it), hand the fully host-resolved request to the provider, then publish the
 // managed ssh alias. It deliberately does NOT touch any disk/seed/OVMF path —
 // a krun guest's root is a containerd snapshot.
-func (c *VmCreateCmd) runKrunCreate(entity, domainID, name, vmDomainName, vmStateDir string, spec *VmSpec, vmState *VmDeployState, perDomain bool, cnode *DeployNode, resources map[string]*ResolvedResource) error {
+func (c *VmCreateCmd) runKrunCreate(entity, domainID, name, vmDomainName, vmStateDir string, spec *VmSpec, vmState *VmDeployState, perDomain bool, cnode, deployNode *DeployNode, resources map[string]*ResolvedResource) error {
 	nvidia := krunNVIDIARequired(cnode, resources)
 	if err := krunRefuseNVIDIA(nvidia); err != nil {
 		return err
@@ -271,7 +271,7 @@ func (c *VmCreateCmd) runKrunCreate(entity, domainID, name, vmDomainName, vmStat
 	// The guest's host ports are the deployment's publications (D-PUB-1), realized and recorded
 	// through the ONE resolver exactly as the libvirt/qemu path does: a krun guest must not drop
 	// a published endpoint.
-	sshPort, resolvedForwards, err := realizeVmForwards(domainID, entity, cnode)
+	sshPort, resolvedForwards, err := realizeVmForwards(domainID, entity, deployNode)
 	if err != nil {
 		return err
 	}
