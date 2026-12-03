@@ -149,6 +149,7 @@ func BuildLibvirtDomainXML(spec *VmSpec, rt VmRuntimeParams) (*libvirtxml.Domain
 			return nil, fmt.Errorf("xml_passthrough: %w", err)
 		}
 	}
+	ensureBalloonReportsFreePages(d)
 
 	// Classification metadata (see /charly-internals:disposable). Per schema v3,
 	// disposability is a deploy property, not a spec property. libvirt
@@ -382,6 +383,28 @@ func buildDomainClock(lv *LibvirtDomain) *libvirtxml.DomainClock {
 		out.Timer = append(out.Timer, timer)
 	}
 	return out
+}
+
+// ensureBalloonReportsFreePages makes the domain's virtio balloon report free pages, so the
+// guest hands the memory it frees back to the host instead of pinning the most it ever
+// touched in the qemu process. A domain that declares no balloon
+// gets the virtio one libvirt would have added implicitly — now with reporting on — and a
+// declared virtio balloon (from the entity or from xml_passthrough) gets reporting unless it
+// already sets it. A balloon of any other model (`none` included) is left as declared. It
+// runs after xml_passthrough, so a passthrough balloon still takes precedence over the default.
+func ensureBalloonReportsFreePages(d *libvirtxml.Domain) {
+	if d == nil {
+		return
+	}
+	if d.Devices == nil {
+		d.Devices = &libvirtxml.DomainDeviceList{}
+	}
+	if d.Devices.MemBalloon == nil {
+		d.Devices.MemBalloon = &libvirtxml.DomainMemBalloon{Model: "virtio"}
+	}
+	if d.Devices.MemBalloon.Model == "virtio" && d.Devices.MemBalloon.FreePageReporting == "" {
+		d.Devices.MemBalloon.FreePageReporting = "on"
+	}
 }
 
 // ---------------- MemoryBacking / MemTune / NUMATune / CPUTune ----------------

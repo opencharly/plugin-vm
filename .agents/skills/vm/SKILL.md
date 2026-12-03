@@ -623,6 +623,12 @@ libvirt ≥ 9.x `<portForward>` on `<interface type='user'>` only activates with
 
 When `firmware: uefi-insecure` or `firmware: uefi-secure`, each VM gets its own NVRAM file under `~/.local/share/charly/vm/charly-<name>/nvram.fd`, copied from the OVMF_VARS template. Preserves UEFI variable state across reboots. See `/charly-internals:ovmf`.
 
+### Every virtio balloon reports free pages — and page cache is not free
+
+The libvirt driver renders the domain's balloon explicitly: a domain that declares none gets `<memballoon model="virtio" freePageReporting="on">`, a declared or `xml_passthrough` virtio balloon gets `freePageReporting="on"` unless it sets the attribute itself, and a balloon of another model (`none` included) is rendered as declared. The qemu backend renders a declared virtio balloon with `free-page-reporting=on` the same way. With reporting, pages the guest frees go back to the host within seconds; without it, the host qemu process keeps the most the guest ever touched.
+
+Reporting returns only free pages. A guest that writes a lot (a CI runner, a build VM) keeps its written files as clean page cache until it is under memory pressure, so its RAM still fills up and stays resident on the host. Read the footprint inside the guest (`Cached` / `Inactive(file)` against `AnonPages` in `/proc/meminfo`) before resizing a VM, and release cache at a natural boundary in the guest — for example cgroup v2 `memory.reclaim` on the cgroup that wrote it, after a job finishes.
+
 ### Resource sizing over package pruning (cloud_image)
 
 Cloud-init `packages: [spice-vdagent]` pulls GTK3 + X11 (~200 MB download, ~1 GB installed). Running at 2 GiB RAM stalls cloud-init. **Check host inventory (`free -h`, `nproc`) before sizing** — give the VM what it needs (8 GiB + 4 cpus for a desktop-class workload is reasonable on a 16-core / 61 GiB host). See `/charly-vm:arch-cloud-vm` Finding C for the live-test bisect.

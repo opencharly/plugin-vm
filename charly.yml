@@ -107,3 +107,102 @@ check-vm-emit-leg19:
                     fi
                     cat "$LOG"
                     echo VM-EMIT-OK
+
+# ---------------------------------------------------------------------------
+# check-vm-balloon — the libvirt driver's virtio balloon reports free pages (plugin-vm#111).
+#
+# A guest that frees memory keeps it pinned in the host's qemu process unless the balloon
+# reports free pages. The bed boots a VM on the libvirt backend from its OWN entity
+# (`check-vm-balloon-box`) under its OWN disposable deploy (`check-vm-balloon`), proves the
+# rendered domain carries `freePageReporting='on'` (the deploy's own `libvirt: domain-xml` check),
+# then fills and frees guest memory and measures the qemu process's resident set coming back
+# down. The resident set is read from `/proc/<pid>/status`: the qemu process is a host process,
+# not a charly-managed resource, and no verb reports it.
+# ---------------------------------------------------------------------------
+check-vm-balloon-box:
+    vm:
+        source:
+            kind: cloud_image
+            url: https://geo.mirror.pkgbuild.com/images/v20261001.604814/Arch-Linux-x86_64-cloudimg.qcow2
+            checksum:
+                type: sha256
+                value: 360f0fa49db6813bdc8e35bed230a2dc2ae3567b7b5ab74719c0a706e4e34e87
+            base_user: arch
+            distro: arch
+        disk_size: 4G
+        ram: 2G
+        cpu: 1
+        machine: q35
+        firmware: bios
+        backend: libvirt
+        cloud_init:
+            timezone: UTC
+
+check-vm-balloon:
+    vm:
+        from: check-vm-balloon-box
+        disposable: true
+        plan:
+            - check: the rendered domain's virtio balloon reports free pages
+              id: balloon-reports-free-pages
+              context: [runtime]
+              libvirt: domain-xml
+              stdout:
+                contains: "freePageReporting='on'"
+
+check-vm-balloon-bed:
+    local:
+        from: vm-emit-bed-template
+        host: local
+        disposable: true
+        lifecycle: test
+        plan:
+            - check: a libvirt VM's virtio balloon reports free pages — the rendered domain says
+                  freePageReporting='on', and memory the guest frees leaves the host's qemu process
+              id: balloon-returns-freed-memory
+              context: [runtime]
+              timeout: 1800s
+              exit_status: 0
+              stdout:
+                contains: BALLOON-OK
+              command:
+                in_container: false
+                command: |
+                    set -u
+                    bin=${CHARLY_BIN}
+                    dom=charly-check-vm-balloon
+                    fail() { echo "FAIL: $1"; "$bin" vm destroy check-vm-balloon-box --domain check-vm-balloon --if-exists >/dev/null 2>&1; exit 1; }
+                    echo "== the binary under test: $("$bin" version 2>/dev/null | tail -1)"
+                    # Absence first: no domain of this deploy exists before the bed creates it.
+                    "$bin" vm destroy check-vm-balloon-box --domain check-vm-balloon --if-exists >/dev/null 2>&1 || fail "destroying a leftover domain"
+                    if "$bin" vm list -a 2>/dev/null | grep -qw "$dom"; then fail "domain $dom exists before the bed created it"; fi
+                    "$bin" vm build check-vm-balloon-box >/dev/null 2>&1 || fail "vm build"
+                    "$bin" vm create check-vm-balloon-box --domain check-vm-balloon >/dev/null 2>&1 || fail "vm create"
+                    # The rendered domain carries the reporting balloon: the vm deploy's own
+                    # libvirt domain-xml check, run against the live domain.
+                    xml=$("$bin" check live check-vm-balloon --filter libvirt 2>&1); rc=$?
+                    echo "$xml" | grep -E 'PASS|FAIL|passed' | cut -c1-120
+                    [ "$rc" = "0" ] || fail "the domain's balloon does not report free pages (check live rc=$rc)"
+                    echo "$xml" | grep -q '1 step: 1 passed' || fail "the domain-xml check did not run"
+                    # The guest must be reachable before memory is measured.
+                    t0=$(date +%s)
+                    until "$bin" vm ssh check-vm-balloon -- true >/dev/null 2>&1; do
+                      [ $(( $(date +%s) - t0 )) -lt 600 ] || fail "the guest did not answer ssh within 600s"
+                    done
+                    pid=$(pgrep -f "guest=$dom," | head -n 1)
+                    [ -n "$pid" ] || fail "no qemu process for $dom"
+                    rss() { awk '/VmRSS/{print int($2/1024)}' "/proc/$pid/status"; }
+                    echo "== qemu pid $pid, RSS at boot: $(rss) MiB"
+                    "$bin" vm ssh check-vm-balloon -- 'head -c 600M /dev/urandom > /dev/shm/fill' >/dev/null 2>&1 || fail "filling guest memory"
+                    filled=$(rss)
+                    echo "== RSS with 600 MiB filled in the guest: $filled MiB"
+                    "$bin" vm ssh check-vm-balloon -- 'rm -f /dev/shm/fill' >/dev/null 2>&1 || fail "freeing guest memory"
+                    # Reporting is asynchronous: wait (bounded) for the freed pages to leave qemu.
+                    t0=$(date +%s); now=$filled
+                    while [ $(( filled - now )) -lt 400 ]; do
+                      [ $(( $(date +%s) - t0 )) -lt 120 ] || fail "RSS stayed at $now MiB, filled was $filled MiB: freed guest memory did not return to the host"
+                      sleep 2; now=$(rss)
+                    done
+                    echo "== RSS after the guest freed it: $now MiB (returned $(( filled - now )) MiB in $(( $(date +%s) - t0 ))s)"
+                    "$bin" vm destroy check-vm-balloon-box --domain check-vm-balloon >/dev/null 2>&1 || fail "vm destroy"
+                    echo BALLOON-OK
