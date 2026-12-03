@@ -229,11 +229,11 @@ func runVmBuildDrive(ctx context.Context, box string, req spec.VmBuildRequest, e
 
 // pruneAfterVmBuild runs the SAME post-build retention prune plugin-box's box build runs
 // (verb:retention, BuildPrune scope: per-run CalVer tag retention + stale .build staging
-// dirs), so `charly vm build` does not leak its emitted box tags. Without it, the
-// `localhost/<box>:<CalVer>` tags grow unbounded (measured: 24 tags of one bed box;
-// opencharly/charly#808). Best-effort, warn-only — the disk build is the primary artifact,
-// the box is its metadata wrapper. Mirrors candy/plugin-box's pruneAfterBuild (R3: the ONE
-// verb:retention engine, reached the SAME peer-dispatch way).
+// dirs), so every `charly vm build` keeps its emitted `localhost/<box>:<CalVer>` tags bounded by
+// the local document's `section.operations.retention.image` (DESIGN D-STORE-16, read through
+// kit.LocalRetention). Best-effort, warn-only — the disk build is the primary artifact, the box
+// is its metadata wrapper. Mirrors candy/plugin-box's pruneAfterBuild: the ONE verb:retention
+// engine, reached the SAME peer-dispatch way.
 func pruneAfterVmBuild() {
 	if cmdExec == nil {
 		return // no reverse channel (out-of-process placement) — nothing to prune through

@@ -14,11 +14,9 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// TestVmBoxPruneRequestIsBuildPrune pins the request the post-build prune actually issues:
-// the BuildPrune retention scope (tag retention + .build staging only, matching
-// plugin-box's pruneAfterBuild), the project dir, and the retention it was given. This is
-// the behavior of the new prune — not merely that it no-ops — so the request that reclaims
-// the VM box tags (opencharly/charly#808) is asserted, not the early return.
+// TestVmBoxPruneRequestIsBuildPrune pins the request the post-build prune issues: the BuildPrune
+// retention scope (tag retention + .build staging only, the scope plugin-box's pruneAfterBuild
+// uses), the project dir, and the retention it is given.
 func TestVmBoxPruneRequestIsBuildPrune(t *testing.T) {
 	raw, err := vmBoxPruneRequestJSON("/proj/dir", &spec.Retention{Image: new(3)})
 	if err != nil {
@@ -68,8 +66,8 @@ func (c *retentionCapture) InvokeProvider(_ context.Context, in *pb.InvokeProvid
 // TestPruneAfterVmBuildSendsLocalRetention: what `charly vm build`'s prune keeps is the local
 // document's `section.operations.retention` (DESIGN D-STORE-16: "Every command that prunes reads
 // that one section"), sent verbatim; with no local document it sends none (the engine keeps the
-// image category disabled); an unreadable section skips the prune rather than run it as if
-// nothing were set.
+// image category disabled); an unreadable section skips the prune rather than run it as if the section
+// set nothing.
 func TestPruneAfterVmBuildSendsLocalRetention(t *testing.T) {
 	doc := filepath.Join(t.TempDir(), "charly.yml")
 	t.Setenv(spec.DeployConfigEnv, doc)

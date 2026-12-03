@@ -204,6 +204,22 @@ Output: `output/<type>/disk.<type>`. For cloud_image, also `output/<type>/seed.i
 
 The `--transport` flag (bootc only) controls how the container image is read: `registry` (pull from registry), `containers-storage` (local podman), `oci` (OCI dir), `oci-archive` (OCI tarball).
 
+### Box-tag retention after a build
+
+After the disk build, `charly vm build` prunes the VM box's own `localhost/<box>:<CalVer>` tags
+through plugin-clean's `verb:retention` (the BuildPrune scope `charly box build` uses). What it
+keeps is the MACHINE's: `section.operations.retention.image` in the local (per-host) document
+(DESIGN D-STORE-16), read through `kit.LocalRetention`. An absent count keeps every tag, and an
+unreadable section warns and skips the prune rather than prune under a retention it could not read.
+
+```yaml
+# the local document (per-host charly.yml)
+section:
+  operations:
+    retention:
+      image: 3
+```
+
 Source: `candy/plugin-vm/vm_build.go`, `candy/plugin-vm/vm_cloud_image.go` (the former `charly/vm_build.go`/`charly/vm_cloud_image.go` are DELETED, K-wave 2).
 
 ## VM Lifecycle
