@@ -52,3 +52,35 @@ func TestNeedsPerDomainSeedGatesGoldenClone(t *testing.T) {
 		t.Fatal("clone always regenerates the per-domain seed")
 	}
 }
+
+// TestPerDomainSeedISOAttachesABootstrapSeed: a deployed bootstrap VM that declares
+// cloud_init gets its OWN seed, like a cloud_image VM, and needsPerDomainSeed regenerates it;
+// one without cloud_init gets none and renders none. Removing the bootstrap arm from
+// perDomainSeedISO returns "" -> this test FAILS.
+func TestPerDomainSeedISOAttachesABootstrapSeed(t *testing.T) {
+	const stateDir = "/state/charly-check-fedora-dnf-vm"
+	withCloudInit := &VmSpec{Source: VmSource{Kind: "bootstrap"}, CloudInit: &VmCloudInit{}}
+	if got := perDomainSeedISO(withCloudInit, stateDir); got != stateDir+"/seed.iso" {
+		t.Fatalf("perDomainSeedISO(bootstrap with cloud_init) = %q, want the domain's own seed %q", got, stateDir+"/seed.iso")
+	}
+	if !needsPerDomainSeed(withCloudInit, false) {
+		t.Fatal("a bootstrap VM's per-domain seed must be regenerated for the domain")
+	}
+	// Its ssh key rides SMBIOS credentials, so a bootstrap VM without cloud_init gets no
+	// seed: a domain must never reference a seed.iso nothing renders.
+	if got := perDomainSeedISO(&VmSpec{Source: VmSource{Kind: "bootstrap"}}, stateDir); got != "" {
+		t.Fatalf("perDomainSeedISO(bootstrap without cloud_init) = %q, want no seed", got)
+	}
+	// …and the create renders none for it: needsPerDomainSeed and perDomainSeedISO answer the
+	// same predicate (bootstrapSeeded), so a domain is never rendered a seed it does not attach.
+	if needsPerDomainSeed(&VmSpec{Source: VmSource{Kind: "bootstrap"}}, false) {
+		t.Fatal("needsPerDomainSeed(bootstrap without cloud_init) = true, want false: no seed is attached, so none is rendered")
+	}
+	// Controls: the other seeded kinds keep their per-domain seed.
+	if got := perDomainSeedISO(&VmSpec{Source: VmSource{Kind: "cloud_image"}, CloudInit: &VmCloudInit{}}, stateDir); got == "" {
+		t.Fatal("cloud_image with cloud_init lost its per-domain seed")
+	}
+	if got := perDomainSeedISO(&VmSpec{Source: VmSource{Kind: "clone"}}, stateDir); got == "" {
+		t.Fatal("clone lost its per-domain seed")
+	}
+}
