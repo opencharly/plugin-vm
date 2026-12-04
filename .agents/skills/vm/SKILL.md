@@ -625,7 +625,7 @@ When `firmware: uefi-insecure` or `firmware: uefi-secure`, each VM gets its own 
 
 ### Every virtio balloon reports free pages — and page cache is not free
 
-The libvirt driver renders the domain's balloon explicitly: a domain that declares none gets `<memballoon model="virtio" freePageReporting="on">`, a declared or `xml_passthrough` virtio balloon gets `freePageReporting="on"` unless it sets the attribute itself, and a balloon of another model (`none` included) is rendered as declared. The qemu backend renders a declared virtio balloon with `free-page-reporting=on` the same way. With reporting, pages the guest frees go back to the host within seconds; without it, the host qemu process keeps the most the guest ever touched.
+The libvirt driver renders the domain's balloon explicitly: a domain that declares none gets `<memballoon model="virtio" freePageReporting="on">`, a declared or `xml_passthrough` virtio balloon gets `freePageReporting="on"` unless it sets the attribute itself, and a balloon of another model (`none` included) is rendered as declared. With reporting, pages the guest frees go back to the host within seconds; without it, the host qemu process keeps the most the guest ever touched.
 
 Reporting returns only free pages. A guest that writes a lot (a CI runner, a build VM) keeps its written files as clean page cache until it is under memory pressure, so its RAM still fills up and stays resident on the host. Read the footprint inside the guest (`Cached` / `Inactive(file)` against `AnonPages` in `/proc/meminfo`) before resizing a VM, and release cache at a natural boundary in the guest — for example cgroup v2 `memory.reclaim` on the cgroup that wrote it, after a job finishes.
 
