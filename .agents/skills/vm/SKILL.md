@@ -244,10 +244,17 @@ charly vm ssh <name> -p 2224 -l arch                    # override user/port
 charly vm ssh <name> -- ls /tmp                         # run command via SSH
 ```
 
-**`charly vm create` regenerates the cloud-init seed ISO** (cloud_image sources
-only). Edits to the VM entity's `cloud_init:` block — runcmd entries, packages,
-charly_install strategy, network-config — take effect on the next `charly vm create`
-without requiring a full `charly vm build`. The qcow2 disk is left alone; only
+**`charly vm create` regenerates the cloud-init seed ISO.** A deploy's domain gets its
+OWN seed (the domain's ssh key and a fresh instance-id) for every source kind that
+boots through cloud-init: `cloud_image` and `bootstrap` when the entity declares
+`cloud_init:`, `container_disk` when it declares `cloud_init:` or `ssh:`, `clone`
+always, and `iso` (its answers volume) unless it is a console install. The choice is
+one function, `perDomainSeedISO` (`candy/plugin-vm/vm_create_orchestrate.go`). A kind
+the function gives no seed boots with no NoCloud datasource, so its `cloud_init:`
+never runs. On Fedora that also means no ssh host keys, because `sshd-keygen@.service`
+steps aside for an active cloud-init. Edits to the VM entity's `cloud_init:` block —
+runcmd entries, packages, charly_install strategy, network-config — take effect on
+the next `charly vm create` without requiring a full `charly vm build`. The qcow2 disk is left alone; only
 the seed ISO is rewritten (via `RegenerateSeedISO` in `candy/plugin-vm/vm_cloud_image.go`).
 Use `charly vm destroy --disk` + `charly vm build` when you need a truly fresh disk
 (e.g. when a previous failed cloud-init left stale state in `/home/<user>/`).
