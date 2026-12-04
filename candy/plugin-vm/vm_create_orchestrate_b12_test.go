@@ -72,6 +72,11 @@ func TestPerDomainSeedISOAttachesABootstrapSeed(t *testing.T) {
 	if got := perDomainSeedISO(&VmSpec{Source: VmSource{Kind: "bootstrap"}}, stateDir); got != "" {
 		t.Fatalf("perDomainSeedISO(bootstrap without cloud_init) = %q, want no seed", got)
 	}
+	// …and the create renders none for it: needsPerDomainSeed and perDomainSeedISO answer the
+	// same predicate (bootstrapSeeded), so a domain is never rendered a seed it does not attach.
+	if needsPerDomainSeed(&VmSpec{Source: VmSource{Kind: "bootstrap"}}, false) {
+		t.Fatal("needsPerDomainSeed(bootstrap without cloud_init) = true, want false: no seed is attached, so none is rendered")
+	}
 	// Controls: the kinds that had an arm before keep it.
 	if got := perDomainSeedISO(&VmSpec{Source: VmSource{Kind: "cloud_image"}, CloudInit: &VmCloudInit{}}, stateDir); got == "" {
 		t.Fatal("cloud_image with cloud_init lost its per-domain seed")

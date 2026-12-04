@@ -411,8 +411,8 @@ func needsPerDomainSeed(spec *VmSpec, isGoldenClone bool) bool {
 	// container_disk is cloud_image-like: cloud-init seeds the prebuilt disk, so it needs
 	// the per-domain seed (the domain's ssh key + fresh instance-id) exactly as cloud_image
 	// does. Omitting it left the deploy's domain with no cloud-init datasource. A bootstrap
-	// source regenerates it for the same reason when perDomainSeedISO gave it one.
-	return spec.Source.Kind == "cloud_image" || spec.Source.Kind == "container_disk" || spec.Source.Kind == "clone" || spec.Source.Kind == "bootstrap" || isGoldenClone
+	// source that declares cloud_init regenerates it for the same reason (bootstrapSeeded).
+	return spec.Source.Kind == "cloud_image" || spec.Source.Kind == "container_disk" || spec.Source.Kind == "clone" || bootstrapSeeded(spec) || isGoldenClone
 }
 
 // perDomainSeedISO is where a DEPLOY's domain gets its own seed ISO, or "" when its source
@@ -460,10 +460,17 @@ func perDomainSeedISO(spec *VmSpec, vmStateDir string) string {
 	// sshd-keygen steps aside for an active cloud-init — booted with no ssh host keys
 	// (opencharly/plugin-vm#115). Its ssh key rides SMBIOS credentials, so an ssh-only
 	// bootstrap VM needs no seed.
-	if spec.Source.Kind == "bootstrap" && spec.CloudInit != nil {
+	if bootstrapSeeded(spec) {
 		return filepath.Join(vmStateDir, "seed.iso")
 	}
 	return ""
+}
+
+// bootstrapSeeded reports whether a bootstrap source boots through cloud-init: it declares
+// cloud_init, so a deployed domain gets its own seed (perDomainSeedISO) and the create renders
+// it (needsPerDomainSeed). One predicate for both, so the two cannot disagree.
+func bootstrapSeeded(spec *VmSpec) bool {
+	return spec.Source.Kind == "bootstrap" && spec.CloudInit != nil
 }
 
 // shouldRepackIsoAnswers reports whether the per-domain iso answers volume must be
