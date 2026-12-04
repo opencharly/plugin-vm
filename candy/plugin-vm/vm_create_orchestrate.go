@@ -410,8 +410,8 @@ func publishVmSshAlias(home, domainName string, spec *VmSpec, rt VmRuntimeParams
 func needsPerDomainSeed(spec *VmSpec, isGoldenClone bool) bool {
 	// container_disk is cloud_image-like: cloud-init seeds the prebuilt disk, so it needs
 	// the per-domain seed (the domain's ssh key + fresh instance-id) exactly as cloud_image
-	// does. Omitting it left the deploy's domain with no cloud-init datasource. A bootstrap
-	// source that declares cloud_init regenerates it for the same reason (bootstrapSeeded).
+	// does; without it the deploy's domain has no cloud-init datasource. A bootstrap source
+	// that declares cloud_init regenerates it for the same reason (bootstrapSeeded).
 	return spec.Source.Kind == "cloud_image" || spec.Source.Kind == "container_disk" || spec.Source.Kind == "clone" || bootstrapSeeded(spec) || isGoldenClone
 }
 
@@ -420,46 +420,37 @@ func needsPerDomainSeed(spec *VmSpec, isGoldenClone bool) bool {
 // instance-id — two beds must NEVER share one seed, or their cloud-init keys/instance-ids
 // collide).
 func perDomainSeedISO(spec *VmSpec, vmStateDir string) string {
-	// A container_disk is cloud_image-like: the disk is prebuilt and charly seeds it
-	// through cloud-init, so it needs the SAME per-domain seed (the domain's ssh key +
-	// fresh instance-id). Omitting it here left the domain with NO cloud-init datasource
-	// — no key injection — and the guest was never reachable. Caught by the
-	// check-cua-container-disk-vm bed. The gate mirrors RegenerateSeedISO's own
-	// (CloudInit OR SSH — an ssh-only VM still needs the seed that carries its key).
+	// A container_disk is cloud_image-like: the disk is prebuilt and charly seeds it through
+	// cloud-init, so it needs the SAME per-domain seed (the domain's ssh key + fresh
+	// instance-id). The gate mirrors RegenerateSeedISO's own (CloudInit OR SSH — an ssh-only VM
+	// still needs the seed that carries its key).
 	if spec.Source.Kind == "cloud_image" && spec.CloudInit != nil {
 		return filepath.Join(vmStateDir, "seed.iso")
 	}
 	if spec.Source.Kind == "container_disk" && (spec.CloudInit != nil || spec.SSH != nil) {
 		return filepath.Join(vmStateDir, "seed.iso")
 	}
-	// A clone source needs its per-domain seed for the SAME reason: fresh
-	// instance-id + the DOMAIN's ssh key (the build's seed carries the ENTITY's
-	// key; two beds must never share instance-ids/keys). Without this the cloned
-	// guest boots with NO cloud-init datasource — no network-config re-run, no
-	// key injection — and the deploy never reaches sshd. Caught by the
-	// check-vm-clone bed (the clone domain had no CD-ROM attached).
+	// A clone source needs its per-domain seed for the SAME reason: fresh instance-id + the
+	// DOMAIN's ssh key (the build's seed carries the ENTITY's key; two beds never share
+	// instance-ids or keys), so the cloned guest re-runs its network-config and reaches sshd.
 	if spec.Source.Kind == "clone" {
 		return filepath.Join(vmStateDir, "seed.iso")
 	}
-	// An iso source needs its answers volume per-domain for the SAME reason: the
-	// build's seed carries the ENTITY's public key, and a deploy's guest is reachable
-	// only with the DOMAIN's. Without this the volume was omitted from the domain
-	// entirely and the installer fell back to its interactive wizard — caught by
-	// check-omarchy-iso-vm, which is exactly what that bed is for.
-	// A CONSOLE-mode iso VM has NO answers volume at all (it boots the
-	// medium's interactive installer), so it must have NO seed path — the
-	// domain definition would otherwise reference a seed.iso that the build
-	// never created and libvirt would refuse to start the domain.
+	// An iso source gets its answers volume per-domain for the SAME reason: the build's seed
+	// carries the ENTITY's public key, and a deploy's guest is reachable only with the
+	// DOMAIN's; without the volume the installer falls back to its interactive wizard. A
+	// CONSOLE-mode iso VM has NO answers volume at all (it boots the medium's interactive
+	// installer), so it has NO seed path — the domain never references a seed.iso the build
+	// did not create.
 	if spec.Source.Kind == "iso" && !isoConsoleMode(spec) {
 		return filepath.Join(vmStateDir, "seed.iso")
 	}
-	// A bootstrap source that declares cloud_init needs its per-domain seed for the SAME
-	// reason as cloud_image: `vm build` renders the entity's seed, but a deploy's domain
-	// boots only with its own. Without this arm the domain had NO cloud-init datasource,
-	// so the declared users/packages/runcmd never ran, and a Fedora guest — whose
-	// sshd-keygen steps aside for an active cloud-init — booted with no ssh host keys
-	// (opencharly/plugin-vm#115). Its ssh key rides SMBIOS credentials, so an ssh-only
-	// bootstrap VM needs no seed.
+	// A bootstrap source that declares cloud_init needs its per-domain seed for the same
+	// reason as cloud_image: `vm build` renders the entity's seed, and a deploy's domain boots
+	// only with its own. Without it the domain has no cloud-init datasource, the declared
+	// users/packages/runcmd do not run, and a Fedora guest boots with no ssh host keys because
+	// sshd-keygen@.service steps aside for an active cloud-init. Its ssh key rides SMBIOS
+	// credentials, so a bootstrap VM without cloud_init needs no seed.
 	if bootstrapSeeded(spec) {
 		return filepath.Join(vmStateDir, "seed.iso")
 	}

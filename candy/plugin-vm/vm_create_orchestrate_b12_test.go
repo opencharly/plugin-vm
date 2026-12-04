@@ -53,11 +53,10 @@ func TestNeedsPerDomainSeedGatesGoldenClone(t *testing.T) {
 	}
 }
 
-// TestPerDomainSeedISOAttachesABootstrapSeed pins opencharly/plugin-vm#115: a deployed
-// bootstrap VM that declares cloud_init gets its OWN seed, like a cloud_image VM, and
-// needsPerDomainSeed regenerates it. Removing the bootstrap arm from perDomainSeedISO
-// returns "" -> this test FAILS, and the deployed domain boots with no cloud-init
-// datasource.
+// TestPerDomainSeedISOAttachesABootstrapSeed: a deployed bootstrap VM that declares
+// cloud_init gets its OWN seed, like a cloud_image VM, and needsPerDomainSeed regenerates it;
+// one without cloud_init gets none and renders none. Removing the bootstrap arm from
+// perDomainSeedISO returns "" -> this test FAILS.
 func TestPerDomainSeedISOAttachesABootstrapSeed(t *testing.T) {
 	const stateDir = "/state/charly-check-fedora-dnf-vm"
 	withCloudInit := &VmSpec{Source: VmSource{Kind: "bootstrap"}, CloudInit: &VmCloudInit{}}
@@ -77,7 +76,7 @@ func TestPerDomainSeedISOAttachesABootstrapSeed(t *testing.T) {
 	if needsPerDomainSeed(&VmSpec{Source: VmSource{Kind: "bootstrap"}}, false) {
 		t.Fatal("needsPerDomainSeed(bootstrap without cloud_init) = true, want false: no seed is attached, so none is rendered")
 	}
-	// Controls: the kinds that had an arm before keep it.
+	// Controls: the other seeded kinds keep their per-domain seed.
 	if got := perDomainSeedISO(&VmSpec{Source: VmSource{Kind: "cloud_image"}, CloudInit: &VmCloudInit{}}, stateDir); got == "" {
 		t.Fatal("cloud_image with cloud_init lost its per-domain seed")
 	}
