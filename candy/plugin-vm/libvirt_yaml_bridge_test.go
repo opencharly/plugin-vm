@@ -113,8 +113,8 @@ devices:
 		// RNG: divergence #7 (backend scalar → nested <backend model="random">)
 		`<rng model="virtio">`,
 		`<backend model="random">/dev/urandom</backend>`,
-		// MemBalloon: divergence #6 (model scalar → <memballoon model="...">)
-		`<memballoon model="virtio">`,
+		// MemBalloon: divergence #6 (model scalar → <memballoon model="...">), reporting free pages
+		`<memballoon model="virtio" freePageReporting="on">`,
 	}
 	for _, frag := range want {
 		if !strings.Contains(out, frag) {
