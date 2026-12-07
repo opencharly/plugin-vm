@@ -291,14 +291,15 @@ arch:
                                                    # each id's package format, sshd unit and init system. Nothing is inferred
                                                    # from `base_user`, an image URL, or the source kind: the earlier base_user
                                                    # inference is DELETED, so an unnamed distro is an author-time error rather
-                                                   # than a silent wrong default. The 13-id vocabulary covers the pacman family
+                                                   # than a silent wrong default. The vocabulary has thirteen ids: the pacman family
                                                    # (arch/archarm/manjaro/endeavouros/cachyos), the RPM family
                                                    # (fedora/rhel/centos/rocky/almalinux), Debian-family (debian/ubuntu) and
-                                                   # alpine — so naming a near relative as a workaround is no longer needed for
-                                                   # any of them. Alpine is first-class: `distro: alpine` selects apk and
-                                                   # OpenRC. openSUSE is still absent and has no near relative (zypper);
-                                                   # adding it is one entry in that file.
-                                                   # Note also that #DistroID (14 ids, omarchy included) and the embedded `distro:` BUILD vocabulary are
+                                                   # omarchy — so naming a near relative as a workaround is no longer needed for
+                                                   # any of them. openSUSE is still absent and has no near relative (zypper);
+                                                   # adding an operating system is one row in that file. Alpine is not among
+                                                   # them: apk and OpenRC left the contract, so `distro: alpine` is an
+                                                   # author-time error rather than a row.
+                                                   # Note also that #DistroID and the embedded `distro:` BUILD vocabulary are
                                                    # different sets, and the gap is SILENT: `buildVmSyntheticBox` resolves this field against
                                                    # the build vocabulary and on a miss leaves `img.Pkg` unset, so candy installation compiles
                                                    # ZERO package steps while `deploy add` reports success. A schema-valid id is therefore not
