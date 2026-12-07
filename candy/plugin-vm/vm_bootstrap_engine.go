@@ -109,7 +109,7 @@ func renderRuntimePacmanConf(p *vmshared.PacstrapDef) (string, error) {
 }
 
 // BuildBootstrapVM creates a fresh VM disk by:
-//  1. Running the bootstrap builder via RunPrivileged (pacstrap / debootstrap / alpine-bootstrap
+//  1. Running the bootstrap builder via RunPrivileged (pacstrap / debootstrap
 //     → rootfs.tar.gz), against the HOST-RESOLVED builder image ref.
 //  2. Partitioning a sparse disk + extracting the rootfs + running the distro's bootloader
 //     install template inside chroot.
@@ -308,7 +308,7 @@ func buildBootstrapSeedISO(spec *VmSpec, diskPath, rootfsTar, outputDir, vmState
 }
 
 // baseBootstrapPackages returns the per-distro base package list declared on the appropriate
-// sub-block (Pacstrap / Debootstrap / AlpineBootstrap). Used as the kernel set passed to the
+// sub-block (Pacstrap / Debootstrap). Used as the kernel set passed to the
 // bootstrap template's `.Packages` field alongside any spec-supplied additions.
 //
 // Per-distro semantics:
