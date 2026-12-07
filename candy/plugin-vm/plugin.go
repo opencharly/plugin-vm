@@ -46,11 +46,10 @@ func NewProvider() pb.ProviderServer { return &vmProvider{} }
 // #Op in the schema-compaction cutover). command:vm is COMPILED-IN and dispatched IN-PROC via
 // Invoke(OpRun) (runVmCommand, command.go) — its grammar is prescanned into the CLI from plugin.providers.
 func NewMeta() pb.PluginMetaServer {
-	return sdk.NewMeta("2026.177.0300",
-		[]sdk.ProvidedCapability{
-			{Class: "verb", Word: "libvirt", InputDef: "#LibvirtVerbInput", Primary: "method"},
-			{Class: "command", Word: "vm"},
-		},
+	return sdk.NewMeta([]sdk.ProvidedCapability{
+		{Class: "verb", Word: "libvirt", InputDef: "#LibvirtVerbInput", Primary: "method"},
+		{Class: "command", Word: "vm"},
+	},
 		schemaFS)
 }
 
