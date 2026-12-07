@@ -293,21 +293,20 @@ arch:
                                                    # inference is DELETED, so an unnamed distro is an author-time error rather
                                                    # than a silent wrong default. `#DistroID` is the thirteen rows of that file's
                                                    # `#Distros` table — almalinux, arch, archarm, cachyos, centos, debian,
-                                                   # endeavouros, fedora, manjaro, omarchy, rhel, rocky, ubuntu — so naming a
-                                                   # near relative as a workaround is no longer needed for any of them. openSUSE
-                                                   # is still absent and has no near relative (zypper); adding an operating
-                                                   # system is one row in that file. Alpine is not one of the thirteen: apk and
-                                                   # OpenRC left the contract, so `distro: alpine` is an author-time error
-                                                   # rather than a row.
+                                                   # endeavouros, fedora, manjaro, omarchy, rhel, rocky, ubuntu — so a near
+                                                   # relative never stands in for one of them. openSUSE has no row and no
+                                                   # near relative (zypper); adding an operating system is one row in
+                                                   # that file. Alpine is not one of the thirteen, and neither apk nor
+                                                   # OpenRC is in the contract, so `distro: alpine` is an author-time
+                                                   # error rather than a row.
                                                    # The BUILD vocabulary is a DIFFERENT and smaller set — the `distro:` entities
-                                                   # in charly's embedded `charly.yml` (six today: arch, cachyos, debian, fedora,
-                                                   # ubuntu and alpine) — and the gap between the two is SILENT:
+                                                   # in charly's embedded `charly.yml`, six rows: arch, cachyos, debian,
+                                                   # fedora, ubuntu and alpine — and the gap between the two is SILENT:
                                                    # `buildVmSyntheticBox` resolves this field against the build vocabulary and
                                                    # on a miss leaves `img.Pkg` unset, so candy installation compiles ZERO
                                                    # package steps while `deploy add` reports success. A schema-valid id is
-                                                   # therefore not automatically a resolvable one, and an id that is in BOTH
-                                                   # sets today — `arch`, `cachyos`, `debian`, `fedora`, `ubuntu` — is the safe
-                                                   # choice.
+                                                   # therefore not automatically a resolvable one, and an id in BOTH sets —
+                                                   # `arch`, `cachyos`, `debian`, `fedora`, `ubuntu` — is the safe choice.
                                                    # Use a bare id: `ResolveDistro` strips at `:` but the cloud-init
                                                    # dispatches compare exactly, so `debian:13` yields `openssh`. (That sentence is about the
                                                    # BUILD vocabulary — `ResolveDistro` in `sdk/buildkit/config_resolve.go` — not `#DistroID`.)
