@@ -29,11 +29,17 @@ func TestVmPublishInputs(t *testing.T) {
 		Path      spec.AbsPath  `yaml:"path,omitempty" json:"path,omitempty"`
 		Host      spec.Hostname `yaml:"host,omitempty" json:"host,omitempty"`
 	}{"k8s-api": {Port: 6443, Transport: "tcp", Protocol: "http"}}
-	// Naming nothing publishes every endpoint the node provides, derived (the one rule every kind
-	// shares, plugin-deploy-pod#136), ssh included.
+	// An empty resolved publish map publishes only the always-published ssh; "publish every
+	// provided endpoint" is the entry default `publish: {default: {}}`, expanded by charly's
+	// linker before the plugin sees the node (D-DEF-6), not an implicit plugin rule.
 	unnamed := &DeployNode{Provide: node.Provide}
-	if pub, _ := vmPublishInputs(unnamed); len(pub) != 2 || !pub["ssh"].Port.IsDerived() || !pub["k8s-api"].Port.IsDerived() {
-		t.Fatalf("provide without publish: got %+v, want ssh and k8s-api both derived", pub)
+	if pub, _ := vmPublishInputs(unnamed); len(pub) != 1 || !pub["ssh"].Port.IsDerived() {
+		t.Fatalf("provide without publish: got %+v, want only the always-published ssh", pub)
+	}
+	// A resolved publish map that names the provided endpoint publishes it beside ssh.
+	named := &DeployNode{Provide: node.Provide, Publish: map[string]spec.Publication{"k8s-api": {}}}
+	if pub, _ := vmPublishInputs(named); len(pub) != 2 || !pub["ssh"].Port.IsDerived() || !pub["k8s-api"].Port.IsDerived() {
+		t.Fatalf("provide with a resolved publish: got %+v, want ssh and k8s-api both derived", pub)
 	}
 	pub, eps = vmPublishInputs(node)
 	if pub["ssh"].Port.Pinned != 2244 || !pub["k8s-api"].Port.Auto || eps["k8s-api"].Port != 6443 || eps["ssh"].Port != 22 {
