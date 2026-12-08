@@ -720,7 +720,7 @@ exit=1
 ### `charly deploy add vm:<vm> <localpkg-candy>` exits 0 WITHOUT installing
 
 A candy carrying a `local_pkg` block (the `charly` toolchain) needs the package
-built via the `charly generate-packages` plugin (nFPM) from local source, which
+built via the `charly release-package` plugin (nFPM) from local source, which
 only the check-bed runner does (it sets `--dev-local-pkg` automatically — see
 `/charly-check:check`). A bare `charly deploy add
 vm:<vm> charly` returns **rc=0** and prints:
