@@ -18,8 +18,10 @@ import (
 // deployment's `publication` state, which a re-create reuses.
 
 // vmPublishInputs returns the publications a VM deployment asks for and the endpoints they name:
-// the guest's `ssh` plus every endpoint its deploy node provides, published by the ONE rule every
-// kind shares (deploykit.DeploymentPublish — naming nothing publishes them all, derived).
+// the guest's `ssh` (always published) plus the deployment's resolved `publish:` map
+// (deploykit.DeploymentPublish). An empty map publishes nothing; "publish every provided
+// endpoint" is the entry default `publish: {default: {}}`, expanded by charly's linker before the
+// plugin sees the node (D-DEF-6).
 func vmPublishInputs(node *DeployNode) (map[string]spec.Publication, map[string]spec.Endpoint) {
 	endpoints := map[string]spec.Endpoint{"ssh": kit.VmSshEndpoint}
 	var authored map[string]spec.Publication
@@ -31,7 +33,7 @@ func vmPublishInputs(node *DeployNode) (map[string]spec.Publication, map[string]
 		}
 		authored = node.Publish
 	}
-	publish := deploykit.DeploymentPublish(authored, nil, endpoints)
+	publish := deploykit.DeploymentPublish(authored, nil)
 	if _, ok := publish["ssh"]; !ok {
 		// A VM is reached over its ssh, so it is published even when `publish:` names only others.
 		publish["ssh"] = spec.Publication{Address: "127.0.0.1"}

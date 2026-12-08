@@ -95,6 +95,10 @@ func TestResolveVmNodes_DeployNodePublishesWhatItProvides(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("endpoint: {k8s-api: {port: 6443, protocol: http}}"), provided.Provide); err != nil {
 		t.Fatal(err)
 	}
+	// The endpoint is published because the node's resolved `publish:` map names it (the box
+	// default `publish: {default: {}}` is expanded by charly's linker, D-DEF-6); an empty map
+	// alone publishes nothing.
+	provided.Publish = map[string]spec.Publication{"k8s-api": {}}
 	project := map[string]DeployNode{
 		"check-k3s-vm":     provided,
 		"check-k8s-deploy": claimantNode("k3s-vm"), // a sibling on the same template, providing nothing
