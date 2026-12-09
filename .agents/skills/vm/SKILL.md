@@ -300,8 +300,8 @@ arch:
                                                    # OpenRC is in the contract, so `distro: alpine` is an author-time
                                                    # error rather than a row.
                                                    # The BUILD vocabulary is a DIFFERENT and smaller set — the `distro:` entities
-                                                   # in charly's embedded `charly.yml`, six rows: arch, cachyos, debian,
-                                                   # fedora, ubuntu and alpine — and the gap between the two is SILENT:
+                                                   # in charly's embedded `charly.yml`, five rows: arch, cachyos, debian,
+                                                   # fedora and ubuntu — and the gap between the two is SILENT:
                                                    # `buildVmSyntheticBox` resolves this field against the build vocabulary and
                                                    # on a miss leaves `img.Pkg` unset, so candy installation compiles ZERO
                                                    # package steps while `deploy add` reports success. A schema-valid id is
