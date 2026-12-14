@@ -128,6 +128,6 @@ func runVmSpecCreateQemu(spec *VmSpec, rt VmRuntimeParams, vmDomainName, home, v
 }
 
 // publishVmSshAlias (the managed ssh-config alias + per-VM known_hosts refresh) moved HOST-side:
-// it manages the operator's ~/.config/charly/ssh_config + ~/.ssh/config — a host concern the
+// it manages the configuration root's ssh_config + the operator's ~/.ssh/config — a host concern the
 // out-of-process plugin must not touch. The host runs it after the create RPC returns,
 // reusing the VmSshStanza / WriteVmSshStanza / EnsureSshConfigInclude that stay in core.

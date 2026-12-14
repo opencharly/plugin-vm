@@ -62,11 +62,16 @@ func renderStanzaFor(t *testing.T, vm *VmSpec, domain string) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("CHARLY_VM_STATE_DIR", t.TempDir())
+	t.Setenv("CHARLY_CONFIG_HOME", t.TempDir())
 
 	if err := publishVmSshAlias(home, domain, vm, VmRuntimeParams{SSHPort: 40563}); err != nil {
 		t.Fatalf("publishVmSshAlias: %v", err)
 	}
-	blob, err := os.ReadFile(kit.SshFragmentPath(home))
+	fragment, err := kit.SshFragmentPath()
+	if err != nil {
+		t.Fatalf("resolving the ssh fragment: %v", err)
+	}
+	blob, err := os.ReadFile(fragment)
 	if err != nil {
 		t.Fatalf("reading the published ssh fragment: %v", err)
 	}
