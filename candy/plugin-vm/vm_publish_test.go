@@ -28,6 +28,7 @@ func TestVmPublishInputs(t *testing.T) {
 		Protocol  string        `yaml:"protocol,omitempty" json:"protocol,omitempty"`
 		Path      spec.AbsPath  `yaml:"path,omitempty" json:"path,omitempty"`
 		Host      spec.Hostname `yaml:"host,omitempty" json:"host,omitempty"`
+		Listen    string        `yaml:"listen,omitempty" json:"listen,omitempty"`
 	}{"k8s-api": {Port: 6443, Transport: "tcp", Protocol: "http"}}
 	// An empty resolved publish map publishes only the always-published ssh; "publish every
 	// provided endpoint" is the entry default `publish: {default: {}}`, expanded by charly's
