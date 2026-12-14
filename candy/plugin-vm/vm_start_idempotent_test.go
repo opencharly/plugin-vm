@@ -65,6 +65,7 @@ func seedRunningDomain(t *testing.T, conn *libvirtConn, name, uuid string) (libv
 //
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestStartOp_IsIdempotent(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}
@@ -100,6 +101,7 @@ func TestStartOp_IsIdempotent(t *testing.T) {
 // TestStartOp_StartsAStoppedDomain is the other half: idempotence must not mean "never start".
 // A defined-but-shut-off domain must still be started, and must NOT report already_running.
 func TestStartOp_StartsAStoppedDomain(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}
@@ -144,6 +146,7 @@ func TestStartOp_StartsAStoppedDomain(t *testing.T) {
 // on a double start. If this ever stops failing, the guard is dead code and should be removed
 // rather than left as cargo.
 func TestRawLibvirtRejectsDoubleStart(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}

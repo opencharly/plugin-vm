@@ -11,6 +11,7 @@ import (
 // plain disk (no backing) reports false; a missing disk degrades to false (the iso re-pack
 // proceeds — the pre-clone behavior).
 func TestDiskIsGoldenClone(t *testing.T) {
+	needTool(t, "qemu-img")
 	dir := t.TempDir()
 	base := filepath.Join(dir, "base.qcow2")
 	clone := filepath.Join(dir, "clone.qcow2")

@@ -16,6 +16,7 @@ import (
 // UUID B and asserts success. Without the reconcile the define collides and this FAILS.
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestDefineAndStart_ReconcilesDriftedUUIDLeftover(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}

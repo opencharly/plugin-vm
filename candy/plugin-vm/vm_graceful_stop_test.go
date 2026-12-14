@@ -18,6 +18,7 @@ import (
 // active state the old code no-op'd on), runs gracefulStopDomain, and asserts SHUTOFF.
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestGracefulStopDomain_ForcesActiveDomainToShutoff(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}
