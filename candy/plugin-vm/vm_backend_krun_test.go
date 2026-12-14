@@ -177,6 +177,7 @@ func TestRefuseKrunSnapshotNamesTheExtraction(t *testing.T) {
 // host that declares one it skips visibly (the live guest itself needs the
 // layer-krun host layer and a disposable target). It never mocks the engine.
 func TestKrunPreflightVisibleSkip(t *testing.T) {
+	needTool(t, "podman", "docker")
 	engine, capability, _, err := krunPreflight()
 	if err == nil {
 		t.Skipf("this host declares the %q runtime handler on engine %q (%v); a live krun guest needs the layer-krun host layer and a disposable target",
