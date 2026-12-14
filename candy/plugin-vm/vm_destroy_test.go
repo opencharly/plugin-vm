@@ -146,6 +146,7 @@ func TestRemoveVmStateDir(t *testing.T) {
 // so a uniquely-named fixture exercises the real arm without a live domain. Skipped under -short (the
 // op probes the libvirt session daemon, like the sibling tests).
 func TestDestroyVmDomain_LibvirtDiskRemovesStateDir(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("probes the libvirt session daemon; skipped under -short")
 	}
@@ -175,6 +176,7 @@ func TestDestroyVmDomain_LibvirtDiskRemovesStateDir(t *testing.T) {
 // a libvirt VM WITHOUT --disk must NOT touch the state dir (--keep-disk semantics — the domain's disk
 // can be a golden snapshot's backing). Skipped under -short like its sibling.
 func TestDestroyVmDomain_LibvirtKeepDiskPreservesStateDir(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("probes the libvirt session daemon; skipped under -short")
 	}

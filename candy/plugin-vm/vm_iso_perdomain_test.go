@@ -17,6 +17,7 @@ import (
 // disk and partition geometry describe the INSTALL and belong to the entity, so they must
 // survive the round trip byte-for-byte.
 func TestRepackPerDomainSeed_SwapsOnlyTheKey(t *testing.T) {
+	needTool(t, "xorriso", "genisoimage", "mkisofs")
 	out := t.TempDir()
 	files := map[string]string{
 		"user_configuration.json": `{"hostname":"omarchy","disk":"/dev/vda"}`,
@@ -71,6 +72,7 @@ func TestRepackPerDomainSeed_SwapsOnlyTheKey(t *testing.T) {
 // distro that treats the file's presence as "enable sshd and open the firewall", dropping it
 // silently produces an unreachable guest — worse than a stale key.
 func TestRepackPerDomainSeed_EmptyKeyDoesNotDropTheFile(t *testing.T) {
+	needTool(t, "xorriso", "genisoimage", "mkisofs")
 	out := t.TempDir()
 	files := map[string]string{
 		"user_configuration.json": `{"hostname":"omarchy"}`,

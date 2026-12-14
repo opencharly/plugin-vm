@@ -89,4 +89,4 @@ vm-skill:
     owner: plugin-vm
     triggers:
       - "`charly update` / `charly vm *` / VM entities in `vm.yml` or `vm:`"
-      - "Managed `~/.config/charly/ssh_config` fragment / `charly vm create` writes Host stanza"
+      - "Managed `ssh_config` fragment in the configuration root / `charly vm create` writes Host stanza"

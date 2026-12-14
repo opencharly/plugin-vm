@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/opencharly/sdk/deploykit"
@@ -22,13 +23,9 @@ func TestVmPublishInputs(t *testing.T) {
 			"k8s-api": {Address: "127.0.0.1", Port: &spec.PublicationPort{Auto: true}},
 		},
 	}
-	node.Provide.Endpoint = map[string]struct {
-		Port      spec.Port     `yaml:"port,omitempty" json:"port"`
-		Transport string        `yaml:"transport,omitempty" json:"transport"`
-		Protocol  string        `yaml:"protocol,omitempty" json:"protocol,omitempty"`
-		Path      spec.AbsPath  `yaml:"path,omitempty" json:"path,omitempty"`
-		Host      spec.Hostname `yaml:"host,omitempty" json:"host,omitempty"`
-	}{"k8s-api": {Port: 6443, Transport: "tcp", Protocol: "http"}}
+	if err := json.Unmarshal([]byte(`{"endpoint":{"k8s-api":{"port":6443,"transport":"tcp","protocol":"http"}}}`), node.Provide); err != nil {
+		t.Fatalf("decoding the provide node: %v", err)
+	}
 	// An empty resolved publish map publishes only the always-published ssh; "publish every
 	// provided endpoint" is the entry default `publish: {default: {}}`, expanded by charly's
 	// linker before the plugin sees the node (D-DEF-6), not an implicit plugin rule.

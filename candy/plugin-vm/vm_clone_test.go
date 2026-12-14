@@ -62,6 +62,7 @@ func makeSnapshotChain(t *testing.T, baseMtime, snapCreated time.Time) *vmshared
 // Created → the guard names the base; base mtime BEFORE the snapshot's Created
 // → the guard reports fresh ("").
 func TestSnapshotBackingStale_DetectsRebuiltBase(t *testing.T) {
+	needTool(t, "qemu-img")
 	now := time.Now()
 	// Stale: the base was rebuilt after the snapshot was captured.
 	stale := makeSnapshotChain(t, now.Add(-time.Minute), now.Add(-time.Hour))
@@ -95,6 +96,7 @@ func TestSnapshotBackingStale_DetectsRebuiltBase(t *testing.T) {
 // stale. This is the exact false-STALE the check-instrument-omarchy-vm bed hit
 // after a fresh golden re-capture.
 func TestSnapshotBackingStale_SameSecondWriteIsNotStale(t *testing.T) {
+	needTool(t, "qemu-img")
 	now := time.Now().UTC().Truncate(time.Second)
 	// The base's final write lands 364ms AFTER the second-truncated Created —
 	// the same second, so the snapshot is valid and must be reported fresh.
@@ -232,6 +234,7 @@ func TestDeclaredSnapshotsToCapture(t *testing.T) {
 // lock" clobber. The gate is also what makes a re-captured snapshot reach NEW
 // clones while existing clones keep reading the snapshot they were linked to.
 func TestCloneDiskFresh(t *testing.T) {
+	needTool(t, "qemu-img")
 	dir := t.TempDir()
 	snap := filepath.Join(dir, "snap.qcow2")
 	if out, err := exec.Command("qemu-img", "create", "-f", "qcow2", snap, "64M").CombinedOutput(); err != nil {
@@ -295,6 +298,7 @@ func TestCloneDiskFresh(t *testing.T) {
 // domain. The snapshot refcount still goes up per build: every lane holds a live
 // reference until its destroy decrements.
 func TestBuildClone_SecondBuildSkipsOverlayCreate(t *testing.T) {
+	needTool(t, "qemu-img")
 	stateRoot := t.TempDir()
 	t.Setenv(vmshared.VmStateDirEnv, stateRoot)
 	t.Chdir(t.TempDir())

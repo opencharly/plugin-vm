@@ -31,6 +31,9 @@ Canonical files:
 
 - `go build ./...` in `candy/plugin-vm/` — compile the plugin module.
 - `go test ./...` in `candy/plugin-vm/` — the plugin's extensive Go test suite.
+  The org gate runs it on runners that carry no `qemu-img`, ISO builder or libvirt
+  session: a test that drives a host tool or daemon starts with `needTool` or
+  `needLibvirtSession` (`host_needs_test.go`), so it skips visibly there (D-CODE-5).
 - `charly box validate` at the repo root — the structural check (the candy +
   `plugin:` block, CUE schema).
 - The merge gate is the **org-wide** `charly/pr-validator` (required check

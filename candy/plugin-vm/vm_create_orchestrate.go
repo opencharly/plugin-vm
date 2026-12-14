@@ -274,47 +274,14 @@ func (c *VmCreateCmd) runVmSpecCreate(vmName string, spec *VmSpec, backend strin
 		return fmt.Errorf("creating VM %s: %s", vmDomainName, e)
 	}
 	// Host-side post-create concerns the plugin's create no longer does (they manage the
-	// operator's systemd linger + ~/.config/charly/ssh_config — host territory).
+	// operator's systemd linger + the managed ssh_config — host territory).
 	if backend == "libvirt" && spec.Autostart {
 		ensureBootAutostartPrereqs(vmDomainName)
-	}
-	// On the deploy path (domain named after the deploy, not the entity), prune the pre-P33
-	// entity-keyed ssh alias so it does not linger as an orphan after the naming cutover.
-	if perDomain {
-		migrateStaleEntityAlias(home, entity)
 	}
 	if err := publishVmSshAlias(home, name, spec, rt); err != nil {
 		return fmt.Errorf("publishing ssh-config alias: %w", err)
 	}
 	return nil
-}
-
-// migrateStaleEntityAlias best-effort prunes the pre-P33 managed ssh-config stanza for the
-// ENTITY-keyed alias (charly-<entity>). Before this cutover a deploy's VM was named after the
-// kind:vm ENTITY; it is now named after the DEPLOY (domain identity), so on the first create under
-// the new naming the old entity-keyed alias is removed. Only the recoverable ssh stanza is pruned —
-// the stale libvirt DOMAIN charly-<entity> (if any) is left for the operator to reclaim
-// (`charly vm destroy <entity>` / `charly vm list --clean-orphans`), because auto-destroying it is
-// unsafe when charly-<entity> is a legitimately direct-created operator VM. Idempotent + silent when
-// no stale alias is present (the common case — bed-only entities were never aliased under charly-<entity>).
-func migrateStaleEntityAlias(home, entity string) {
-	staleAlias := VmSshAlias(entity)
-	aliases, _ := ListVmSshAliases(home)
-	present := false
-	for _, a := range aliases {
-		if a == staleAlias {
-			present = true
-			break
-		}
-	}
-	if !present {
-		return
-	}
-	if _, err := RemoveVmSshStanza(home, staleAlias); err != nil {
-		fmt.Fprintf(os.Stderr, "note: pruning stale ssh alias %s: %v\n", staleAlias, err)
-		return
-	}
-	fmt.Fprintf(os.Stderr, "note: pruned pre-P33 ssh alias %s (this VM is now named after its deploy); reclaim any leftover domain with `charly vm destroy %s` or `charly vm list --clean-orphans`\n", staleAlias, entity)
 }
 
 // publishVmSshAlias writes (or refreshes) the managed ssh-config Host
@@ -396,7 +363,7 @@ func publishVmSshAlias(home, domainName string, spec *VmSpec, rt VmRuntimeParams
 		IdentityFile:   filepath.Join(stateDir, "id_ed25519"),
 		KnownHostsFile: knownHostsPath,
 	}
-	if err := WriteVmSshStanza(home, stanza); err != nil {
+	if err := WriteVmSshStanza(stanza); err != nil {
 		return err
 	}
 	return EnsureSshConfigInclude(home)

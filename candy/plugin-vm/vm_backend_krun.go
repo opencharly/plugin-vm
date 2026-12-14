@@ -296,9 +296,6 @@ func (c *VmCreateCmd) runKrunCreate(entity, domainID, name, vmDomainName, vmStat
 	if err := (krunBackend{}).Create(req); err != nil {
 		return err
 	}
-	if perDomain {
-		migrateStaleEntityAlias(home, entity)
-	}
 	if err := publishVmSshAlias(home, name, spec, rt); err != nil {
 		return fmt.Errorf("publishing ssh-config alias: %w", err)
 	}

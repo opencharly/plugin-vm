@@ -555,15 +555,17 @@ func (c *VmDestroyCmd) Run() error {
 	// `charly vm create` published). The libvirt/qemu domain `name` is
 	// already the prefixed form ("charly-<image>" via vmName()), which IS
 	// the alias — we use it directly without re-prefixing.
-	if home, herr := os.UserHomeDir(); herr == nil {
-		remaining, rerr := RemoveVmSshStanza(home, name)
-		if rerr != nil {
-			fmt.Fprintf(os.Stderr, "note: ssh-config stanza cleanup: %v\n", rerr)
+	remaining, rerr := RemoveVmSshStanza(name)
+	switch {
+	case rerr != nil:
+		fmt.Fprintf(os.Stderr, "note: ssh-config stanza cleanup: %v\n", rerr)
+	case remaining == 0:
+		home, herr := os.UserHomeDir()
+		if herr == nil {
+			herr = RemoveSshConfigInclude(home)
 		}
-		if remaining == 0 {
-			if rerr := RemoveSshConfigInclude(home); rerr != nil {
-				fmt.Fprintf(os.Stderr, "note: ssh-config include cleanup: %v\n", rerr)
-			}
+		if herr != nil {
+			fmt.Fprintf(os.Stderr, "note: ssh-config include cleanup: %v\n", herr)
 		}
 	}
 
@@ -862,7 +864,7 @@ func (c *VmSshCmd) Run() error {
 	// (publishVmSshAlias): it resolves the user, the HOST SSH port — INCLUDING a qemu
 	// backend's AUTO-ALLOCATED port, which the removed `-p 2222` default + `@localhost`
 	// could never see (the auto port lives in VmDeployState, not the vm spec) — and the
-	// generated key from ~/.config/charly/ssh_config. The alias's Host stanza name IS
+	// generated key from the managed ssh_config. The alias's Host stanza name IS
 	// `vmName` (`charly-<box>[-<instance>]`); -l/-p explicitly override it.
 	alias := vmName(c.Box, c.Instance)
 	args := []string{

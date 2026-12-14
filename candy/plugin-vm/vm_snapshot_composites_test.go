@@ -92,6 +92,7 @@ func TestCreateConsistent_ValidatesArgs(t *testing.T) {
 // agent precondition is removed.
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestCreateConsistent_StrictAgentOnRunningDomain(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}
@@ -143,6 +144,7 @@ func TestCreateConsistent_StrictAgentOnRunningDomain(t *testing.T) {
 // non-consistent snapshot.
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestCreateConsistent_InternalModeRefusesRunningDomain(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}
@@ -359,6 +361,8 @@ func TestSnapshotVmName_DomainOverride(t *testing.T) {
 // qcow2) or fails to restart it.
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestRevertAndStart_OfflineRevertThenRestart(t *testing.T) {
+	needTool(t, "qemu-img")
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}

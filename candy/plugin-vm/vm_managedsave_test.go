@@ -18,6 +18,7 @@ import (
 // Without DomainUndefineManagedSave in the flag set the undefine FAILS and this test fails.
 // Gated behind -short (needs qemu:///session + /dev/kvm).
 func TestUndefine_ClearsManagedSaveImage(t *testing.T) {
+	needLibvirtSession(t)
 	if testing.Short() {
 		t.Skip("creates a real libvirt domain (needs qemu:///session + /dev/kvm)")
 	}
